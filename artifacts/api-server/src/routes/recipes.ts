@@ -1,10 +1,17 @@
 import { Router, type IRouter } from "express";
-import Anthropic from "@anthropic-ai/sdk";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 const router: IRouter = Router();
-const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+
+function getClient() {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error("GEMINI_API_KEY is not set");
+  return new GoogleGenerativeAI(apiKey);
+}
 
 function extractJson(text: string): string {
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (fenced) return fenced[1].trim();
   const match = text.match(/\{[\s\S]*\}/);
   if (match) return match[0];
   return text;
@@ -39,19 +46,11 @@ router.post("/recipes/by-ingredients", async (req, res) => {
 }`;
 
   try {
-    const message = await client.messages.create({
-      model: "claude-sonnet-4-5",
-      max_tokens: 1500,
-      messages: [{ role: "user", content: prompt }],
-    });
-
-    const content = message.content[0];
-    if (content.type !== "text") {
-      res.status(500).json({ error: "حدث خطأ، حاول مرة ثانية" });
-      return;
-    }
-
-    const jsonStr = extractJson(content.text);
+    const genAI = getClient();
+    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+    const result = await model.generateContent(prompt);
+    const text = result.response.text();
+    const jsonStr = extractJson(text);
     const parsed = JSON.parse(jsonStr);
     res.json(parsed);
   } catch (err) {
@@ -84,19 +83,11 @@ router.post("/recipes/by-name", async (req, res) => {
 }`;
 
   try {
-    const message = await client.messages.create({
-      model: "claude-sonnet-4-5",
-      max_tokens: 1500,
-      messages: [{ role: "user", content: prompt }],
-    });
-
-    const content = message.content[0];
-    if (content.type !== "text") {
-      res.status(500).json({ error: "حدث خطأ، حاول مرة ثانية" });
-      return;
-    }
-
-    const jsonStr = extractJson(content.text);
+    const genAI = getClient();
+    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+    const result = await model.generateContent(prompt);
+    const text = result.response.text();
+    const jsonStr = extractJson(text);
     const parsed = JSON.parse(jsonStr);
     res.json(parsed);
   } catch (err) {
