@@ -47,15 +47,16 @@ router.post("/recipes/by-ingredients", async (req, res) => {
 
   try {
     const genAI = getClient();
-    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
     const result = await model.generateContent(prompt);
     const text = result.response.text();
     const jsonStr = extractJson(text);
     const parsed = JSON.parse(jsonStr);
     res.json(parsed);
-  } catch (err) {
+  } catch (err: unknown) {
     req.log.error({ err }, "Error fetching recipes by ingredients");
-    res.status(500).json({ error: "حدث خطأ، حاول مرة ثانية" });
+    const is429 = typeof err === "object" && err !== null && "status" in err && (err as { status: number }).status === 429;
+    res.status(500).json({ error: is429 ? "تجاوزت الحد المسموح به من الطلبات، حاول مرة ثانية بعد دقيقة" : "حدث خطأ، حاول مرة ثانية" });
   }
 });
 
@@ -84,15 +85,16 @@ router.post("/recipes/by-name", async (req, res) => {
 
   try {
     const genAI = getClient();
-    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
     const result = await model.generateContent(prompt);
     const text = result.response.text();
     const jsonStr = extractJson(text);
     const parsed = JSON.parse(jsonStr);
     res.json(parsed);
-  } catch (err) {
+  } catch (err: unknown) {
     req.log.error({ err }, "Error fetching recipe by name");
-    res.status(500).json({ error: "حدث خطأ، حاول مرة ثانية" });
+    const is429 = typeof err === "object" && err !== null && "status" in err && (err as { status: number }).status === 429;
+    res.status(500).json({ error: is429 ? "تجاوزت الحد المسموح به من الطلبات، حاول مرة ثانية بعد دقيقة" : "حدث خطأ، حاول مرة ثانية" });
   }
 });
 
